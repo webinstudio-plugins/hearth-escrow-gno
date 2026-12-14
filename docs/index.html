@@ -1,0 +1,349 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HearthEscrow — Gno.land Milestone Escrow &amp; Guild Ledger</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Navigation Rail -->
+    <aside class="sidebar" aria-label="Primary Navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+            <path d="M10 2.5L16.5 5.2V10.5C16.5 14.3 13.7 16.9 10 18C6.3 16.9 3.5 14.3 3.5 10.5V5.2L10 2.5Z" />
+            <path d="M7.2 10.2L9.2 12.2L13 8.2" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">HearthEscrow</div>
+          <div class="brand-sub">Gno.land Onyx Vault</div>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-btn active" data-view="quests">
+          <svg viewBox="0 0 20 20" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3.5" width="14" height="13" rx="2" />
+            <path d="M6.5 7.5H13.5M6.5 10.5H13.5M6.5 13.5H10.5" />
+          </svg>
+          Quest Ledger
+        </button>
+        <button class="nav-btn" data-view="create">
+          <svg viewBox="0 0 20 20" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="10" cy="10" r="7" />
+            <path d="M10 6.8V13.2M6.8 10H13.2" />
+          </svg>
+          Create Quest
+        </button>
+        <button class="nav-btn" data-view="leaderboard">
+          <svg viewBox="0 0 20 20" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 15.5V9.5M10 15.5V5.5M14 15.5V11.5M3.5 16.5H16.5" />
+          </svg>
+          Guild Hall of Fame
+        </button>
+        <button class="nav-btn" data-view="audit">
+          <svg viewBox="0 0 20 20" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 3L16 5.5V10C16 13.5 13.4 16.2 10 17.2C6.6 16.2 4 13.5 4 10V5.5L10 3Z" />
+            <path d="M7.5 10L9.3 11.8L12.8 8.3" />
+          </svg>
+          Solvency &amp; GnoWeb
+        </button>
+      </nav>
+
+      <!-- Sandbox Persona Switcher -->
+      <div class="rail-section" id="sandbox-controls">
+        <label class="rail-label" for="persona-select">Acting Wallet (Sandbox)</label>
+        <select id="persona-select" class="rail-select"></select>
+        <div class="balance-box">
+          <div class="balance-row">
+            <span class="ink-sec">Wallet Balance</span>
+            <strong class="num" id="persona-balance">0.00 GNOT</strong>
+          </div>
+          <div class="balance-row">
+            <span class="ink-sec">Block Height</span>
+            <strong class="num" id="sandbox-height">#1850720</strong>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-sm" id="btn-skip-25" style="flex:1;">+25 Blocks</button>
+          <button class="btn btn-sm" id="btn-skip-500" style="flex:1;">+500 Blocks</button>
+        </div>
+        <button class="btn btn-sm" id="btn-reset-sandbox">Reset Sandbox</button>
+      </div>
+
+      <!-- Live Onyx RPC Controls -->
+      <div class="rail-section hidden" id="live-controls">
+        <label class="rail-label" for="live-realm-input">Target Realm Path</label>
+        <input id="live-realm-input" class="input mono" value="gno.land/r/g17nkgm5lxud7a0cu2yrkl2r03usy59rghqlwmmu/hearthescrow" />
+        <button class="btn btn-primary btn-sm" id="btn-sync-onyx">Sync Onyx Testnet</button>
+        <button class="btn btn-sm" id="btn-connect-adena">Connect Adena Wallet</button>
+        <div class="balance-box">
+          <div class="balance-row">
+            <span>Network</span>
+            <strong class="mono" id="live-chain-id">onyx-1</strong>
+          </div>
+          <div class="balance-row">
+            <span>Live Block</span>
+            <strong class="num" id="live-block-height">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="rail-footer">
+        <strong>WebinStudio</strong> · Gnome Tavern Hackathon<br />
+        <span class="mono">p/g17nkgm5lxud7a0cu2yrkl2r03usy59rghqlwmmu/escrowkit</span><br />
+        <span class="mono">r/g17nkgm5lxud7a0cu2yrkl2r03usy59rghqlwmmu/hearthescrow</span>
+      </div>
+    </aside>
+
+    <!-- Main Operating Surface -->
+    <main class="main-area">
+      <header class="topbar">
+        <div class="mode-tabs" role="tablist" aria-label="Execution Mode">
+          <button class="mode-tab active" data-mode="sandbox" role="tab" aria-selected="true">Interactive Sandbox</button>
+          <button class="mode-tab" data-mode="live" role="tab" aria-selected="false">Live Onyx Testnet (onyx-1)</button>
+        </div>
+        <div class="topbar-right">
+          <div class="chain-pill">
+            <span class="status-dot" id="solvency-dot"></span>
+            <span id="solvency-label">Vault 100% Solvent</span>
+          </div>
+          <button class="btn btn-primary btn-sm" id="btn-top-create">New Milestone Quest</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <div id="feedback-banner" class="toast hidden" role="status" aria-live="polite">
+          <span id="feedback-text"></span>
+          <button class="btn btn-sm" id="feedback-close" aria-label="Dismiss">Dismiss</button>
+        </div>
+
+        <!-- VIEW 1: QUEST LEDGER -->
+        <section id="view-quests" class="view-section">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Milestone Escrow Ledger</h1>
+              <p class="page-desc">
+                Lock native <span class="mono">ugnot</span> across verifiable milestones with zero happy-path protocol fees, pro-rata co-sponsor refunds, anti-ghosting builder timeout payouts, and independent dispute arbitration.
+              </p>
+            </div>
+          </div>
+
+          <div class="ledger-strip" id="kpi-strip">
+            <div class="ledger-cell">
+              <div class="ledger-label">Escrowed TVL</div>
+              <div class="ledger-value num" id="kpi-tvl">0.00 GNOT</div>
+              <div class="ledger-sub" id="kpi-vault-sub">Vault verified</div>
+            </div>
+            <div class="ledger-cell">
+              <div class="ledger-label">Released to Builders</div>
+              <div class="ledger-value num" id="kpi-released">0.00 GNOT</div>
+              <div class="ledger-sub">0% happy-path fee</div>
+            </div>
+            <div class="ledger-cell">
+              <div class="ledger-label">Active / Open Quests</div>
+              <div class="ledger-value num" id="kpi-quests">0 / 0</div>
+              <div class="ledger-sub" id="kpi-completed-sub">0 completed</div>
+            </div>
+            <div class="ledger-cell">
+              <div class="ledger-label">Verified Guild Builders</div>
+              <div class="ledger-value num" id="kpi-builders">0</div>
+              <div class="ledger-sub">Soulbound XP &amp; commit proofs</div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="filter-bar">
+              <input type="search" id="search-input" class="input" placeholder="Search quest title or address..." style="flex:1; min-width:200px;" />
+              <select id="status-filter" class="select" aria-label="Filter by status">
+                <option value="">All Statuses</option>
+                <option value="Open">Open</option>
+                <option value="Active">Active</option>
+                <option value="Completed">Completed</option>
+                <option value="Cancelled">Cancelled</option>
+                <option value="Expired">Expired</option>
+              </select>
+              <select id="category-filter" class="select" aria-label="Filter by category">
+                <option value="">All Categories</option>
+                <option value="realms">realms</option>
+                <option value="defi">defi</option>
+                <option value="tooling">tooling</option>
+                <option value="frontend">frontend</option>
+                <option value="security">security</option>
+                <option value="community">community</option>
+                <option value="ai">ai</option>
+              </select>
+            </div>
+
+            <div class="table-wrap">
+              <table class="ledger-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Quest</th>
+                    <th>Category</th>
+                    <th>Status</th>
+                    <th class="right">Funded</th>
+                    <th class="right">Remaining</th>
+                    <th class="right">Milestones</th>
+                    <th>Builder</th>
+                  </tr>
+                </thead>
+                <tbody id="quests-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Selected Quest Detail Inspector -->
+          <div class="panel" id="quest-detail-panel"></div>
+        </section>
+
+        <!-- VIEW 2: CREATE QUEST -->
+        <section id="view-create" class="view-section hidden">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Lock New Milestone Escrow</h1>
+              <p class="page-desc">
+                Configure 1 to 8 milestones whose basis points sum strictly to <span class="mono">10000</span>. Indivisible rounding dust settles on the final milestone to preserve exact 1 <span class="mono">ugnot</span> conservation.
+              </p>
+            </div>
+          </div>
+
+          <form id="create-quest-form" class="panel">
+            <div class="form-grid">
+              <div class="field full">
+                <label for="cq-title">Quest Title</label>
+                <input id="cq-title" class="input" required minlength="3" maxlength="120" placeholder="e.g., Build GnoWeb Markdown Diff Viewer Realm" />
+              </div>
+              <div class="field full">
+                <label for="cq-summary">Specification Summary</label>
+                <textarea id="cq-summary" class="textarea" maxlength="400" placeholder="Scope, acceptance tests, and verifiable deliverables..."></textarea>
+              </div>
+              <div class="field">
+                <label for="cq-category">Category</label>
+                <select id="cq-category" class="select">
+                  <option value="realms">realms</option>
+                  <option value="tooling">tooling</option>
+                  <option value="defi">defi</option>
+                  <option value="frontend">frontend</option>
+                  <option value="security">security</option>
+                  <option value="community">community</option>
+                  <option value="ai">ai</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="cq-deposit">Initial Escrow Deposit (GNOT)</label>
+                <input id="cq-deposit" class="input num" type="number" step="0.001" min="0.001" value="5" required />
+              </div>
+              <div class="field">
+                <label for="cq-arbiter">Independent Arbiter Address</label>
+                <input id="cq-arbiter" class="input mono" required />
+              </div>
+              <div class="field">
+                <label for="cq-builder">Pre-Assigned Builder (leave blank for Open bidding)</label>
+                <input id="cq-builder" class="input mono" placeholder="Optional g1... address" />
+              </div>
+              <div class="field">
+                <label for="cq-arbiter-fee">Dispute Arbiter Fee (0–500 bps; 0% on happy path)</label>
+                <input id="cq-arbiter-fee" class="input num" type="number" min="0" max="500" value="250" />
+              </div>
+              <div class="field">
+                <label for="cq-window">Anti-Ghosting Review Window (blocks, min 10)</label>
+                <input id="cq-window" class="input num" type="number" min="10" value="100" />
+              </div>
+            </div>
+
+            <div style="margin-top:18px; border-top:1px solid var(--border); padding-top:14px;">
+              <div class="panel-header">
+                <h2 class="panel-title">Milestones &amp; Exact Basis-Point Split</h2>
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <span class="badge badge-solvent num" id="bps-sum-badge">Sum: 10000 / 10000 bps</span>
+                  <button type="button" class="btn btn-sm" id="btn-add-ms">+ Add Milestone</button>
+                </div>
+              </div>
+              <div id="ms-builder-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+            </div>
+
+            <div style="margin-top:18px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+              <button type="submit" class="btn btn-primary" id="btn-submit-quest">Lock ugnot &amp; Create Quest</button>
+              <button type="button" class="btn" id="btn-preview-cli">Generate gnokey CLI Command</button>
+            </div>
+            <pre id="create-cli-output" class="code-block hidden" style="margin-top:14px;"></pre>
+          </form>
+        </section>
+
+        <!-- VIEW 3: GUILD HALL OF FAME -->
+        <section id="view-leaderboard" class="view-section hidden">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Guild Hall of Fame &amp; Builder Passports</h1>
+              <p class="page-desc">
+                Soulbound reputation earned strictly through settled on-chain milestones. External Gno realms can query <span class="mono">GetBuilderStats(addr)</span> and <span class="mono">VerifyMilestoneProof(questID, idx)</span> directly.
+              </p>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="table-wrap">
+              <table class="ledger-table">
+                <thead>
+                  <tr>
+                    <th>Rank</th>
+                    <th>Builder Address</th>
+                    <th>Guild Tier</th>
+                    <th class="right">XP</th>
+                    <th class="right">Milestones</th>
+                    <th class="right">Quests</th>
+                    <th class="right">Disputes (W/P/L)</th>
+                    <th class="right">Verified Earned</th>
+                  </tr>
+                </thead>
+                <tbody id="leaderboard-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel" id="builder-passport-panel"></div>
+        </section>
+
+        <!-- VIEW 4: SOLVENCY AUDIT & GNOWEB INSPECTOR -->
+        <section id="view-audit" class="view-section hidden">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Live Solvency Audit &amp; GnoWeb Render Inspector</h1>
+              <p class="page-desc">
+                Real-time conservation verification proving <span class="mono">banker.GetCoin(vault, "ugnot") &gt;= totalEscrowedUgnot</span>, paired with direct <span class="mono">vm/qrender</span> output and emitted GnoEvent stream.
+              </p>
+            </div>
+          </div>
+
+          <div class="panel" id="audit-summary-panel"></div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">GnoWeb Render(path) Output Preview</h2>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <input id="render-path-input" class="input mono" value="" placeholder='e.g. "", "quest/1", "stats"' style="width:200px;" />
+                <button class="btn btn-sm" id="btn-fetch-render">Render Path</button>
+              </div>
+            </div>
+            <pre id="gnoweb-render-preview" class="code-block"></pre>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Emitted On-Chain Events Log</h2>
+            </div>
+            <div id="event-log-list" class="event-list"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
